@@ -1,0 +1,21 @@
+[project]
+name = "darwin-desk"
+version = "1.0.0"
+description = "A paper-trading desk that reads news and writes its own trading rules"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools]
+packages = ["darwin_desk"]
+
+[tool.setuptools.package-data]
+darwin_desk = ["report.html"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
