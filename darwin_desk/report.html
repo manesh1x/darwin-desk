@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>darwin-desk</title>
+<meta name="description" content="A paper-trading desk that reads news and writes its own trading rules.">
+<style>
+:root{color-scheme:light;--bg:#fff;--panel:#f3f4f8;--ink:#14151a;--soft:#5d6170;--line:#dcdee6;--blue:#1912cf;--fill:#1912cf14;--short:#b4470f;--shortfill:#fbe3d5;--longfill:#e1e4ff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101116;--panel:#1a1c24;--ink:#eceef5;--soft:#9ca1b2;--line:#2c2f3b;--blue:#8a93ff;--fill:#8a93ff1f;--short:#ff9a5c;--shortfill:#4b2915;--longfill:#282d6b}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:0 auto;padding:48px 24px 72px}
+h1{font-size:38px;line-height:1.12;letter-spacing:-.03em;margin:0;max-width:20ch}
+.lede{color:var(--soft);font-size:17px;max-width:64ch;margin:14px 0 0}
+h2{font-size:21px;letter-spacing:-.01em;margin:60px 0 4px}.note{color:var(--soft);font-size:15px;margin:0 0 18px;max-width:70ch}
+label{display:block;font-weight:600;margin:34px 0 8px}
+.try{font:inherit;font-size:20px;width:100%;color:inherit;background:var(--bg);border:2px solid var(--blue);border-radius:10px;padding:14px 16px}
+.try:focus{outline:3px solid var(--fill)}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.picks button{font:inherit;font-size:14px;color:inherit;background:var(--panel);border:0;border-radius:8px;padding:7px 11px;cursor:pointer;text-align:left}
+.picks button:hover{background:var(--longfill)}
+#said{min-height:92px;font-size:17px;margin:0;padding:0;list-style:none}#said li{padding:10px 0;border-top:1px solid var(--line)}
+mark{color:inherit;border-radius:4px;padding:1px 4px;background:var(--longfill)}mark.s{background:var(--shortfill)}
+.rule{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 32px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
+.rule p{margin:0;line-height:1.55}.rule small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.track{position:relative;height:26px;background:var(--panel);border-radius:5px}.track i{position:absolute;top:0;bottom:0;background:var(--blue);border-radius:5px}.track i.s{background:var(--short)}
+.years{position:relative;height:20px;color:var(--soft);font-size:13px;margin-left:calc(52.38% + 15.2px)}.years span{position:absolute;transform:translateX(-50%)}
+.plot{position:relative}.plot svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.grid line{stroke:var(--line)}text{fill:var(--soft);font-size:12px;font-family:inherit}
+.l{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round}.area{fill:var(--fill)}.cross{stroke:var(--ink)}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th{font-weight:500;color:var(--soft)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left;padding-left:0}
+.log{list-style:none;padding:0;margin:0;font-size:15px}.log li{display:grid;grid-template-columns:84px 76px 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.log span{color:var(--soft)}
+details summary{cursor:pointer;font-weight:600;padding:12px 0}
+footer{color:var(--soft);font-size:14px;margin-top:60px;border-top:1px solid var(--line);padding-top:16px}a{color:var(--blue)}
+@media(max-width:760px){h1{font-size:30px}.rule{grid-template-columns:1fr}.years{margin-left:0}.try{font-size:17px}text{font-size:22px}.log li{grid-template-columns:76px 66px 1fr;gap:8px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>This desk writes its own trading rules</h1>
+  <p class="lede">It reads headlines, breeds rules about them, and hires only the ones that pass an exam on news they have never seen. When a rule stops working, it gets fired. Nobody told it which words matter.</p>
+
+  <label for="box">Type a headline and see what the desk would do</label>
+  <input class="try" id="box" autocomplete="off" spellcheck="false">
+  <div class="picks" id="picks"></div>
+  <ul id="said" aria-live="polite"></ul>
+
+  <h2>Every rule it has hired</h2>
+  <p class="note" id="staffnote"></p>
+  <div id="staff"></div><div class="years" id="years"></div>
+
+  <h2>Paper profits in this market</h2>
+  <p class="note">The market is invented and its news is unusually easy to trade, so the size of the gain means nothing. The shape shows when the desk was learning and when it was working.</p>
+  <div class="plot" id="growth"></div>
+
+  <h2>Does the exam do its job?</h2>
+  <p class="note" id="gradenote"></p>
+  <div class="scroll"><table id="grades"></table></div>
+
+  <h2>The desk's journal</h2>
+  <ul class="log" id="log"></ul>
+  <details><summary>Show the whole journal</summary><ul class="log" id="more"></ul></details>
+  <footer>Everything here is simulated: the companies, the headlines and the prices. Not investment advice. <a href="https://github.com/manesh1x/darwin-desk">Code on GitHub</a></footer>
+</main>
+<script type="module">
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const s=(t,a={},...k)=>{const e=document.createElementNS(NS,t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);e.append(...k);return e};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);e.append(...k);return e};
+const pct=(x,d=1)=>(x<0?'\u2212':'')+Math.abs(x*100).toFixed(d)+'%';
+// Same word handling as reading.py
+const SKIP=new Set(D.skip),stem=w=>{for(const e of['ing','ed','es','s','e'])if(w.endsWith(e)&&w.length-e.length>=3)return w.slice(0,-e.length);return w};
+const roots=t=>new Set((t.toLowerCase().match(/[a-z]+/g)||[]).filter(w=>!SKIP.has(w)&&w.length>1).map(stem));
+const fires=(r,S)=>!r.banned.some(b=>S.has(b))&&r.groups.every(g=>g.some(w=>S.has(w)));
+function quote(text,side){return text.split(/("[^"]+")/).map(p=>p[0]==='"'?h('mark',side<0?{class:'s'}:{},p.slice(1,-1)):p)}
+function judge(){const S=roots($('box').value),hits=D.staff.filter(r=>fires(r,S));$('said').replaceChildren();
+  if(!$('box').value.trim())return;
+  if(!hits.length){$('said').append(h('li',{},'No trade. None of its rules match this headline.'));return}
+  for(const r of hits)$('said').append(h('li',{},h('b',{},(r.side>0?'Buy':'Sell short')+`, hold ${r.hold} day${r.hold>1?'s':''}. `),r.fired?'This rule has since been fired: ':'Because of this rule: ',...quote(r.text,r.side)))}
+for(const t of D.examples)$('picks').append(Object.assign(h('button',{type:'button'},t),{onclick(){$('box').value=t;judge()}}));
+$('box').value=D.examples[0];$('box').addEventListener('input',judge);judge();
+$('staffnote').textContent=D.staffnote;
+const span=D.end-D.start;
+for(const r of D.staff){const from=(r.hired-D.start)/span*100,to=((r.fired??D.end)-D.start)/span*100;
+  $('staff').append(h('div',{class:'rule'},h('p',{},...quote(r.text,r.side),h('small',{},r.detail)),h('div',{class:'track',role:'img','aria-label':r.life,title:r.life},h('i',{class:r.side<0?'s':'',style:`left:${from}%;width:${Math.max(.6,to-from)}%`}))))}
+for(const[y,at]of D.years)$('years').append(h('span',{style:`left:${at*100}%`},y));
+{const W=1000,H=260,T=10,B=24,L=52,n=D.growth.length,hi=Math.max(...D.growth)*1.04,lo=Math.min(1,...D.growth)*.98,x=i=>L+i/(n-1)*(W-L),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ const g=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Growth of paper money'}),gr=s('g',{class:'grid'}),step=[.05,.1,.2,.5,1,2].find(q=>(hi-lo)/q<6)||5;
+ for(let v=1;v<=hi;v+=step)gr.append(s('line',{x1:L,x2:W,y1:y(v),y2:y(v)}),s('text',{x:L-8,y:y(v)+4,'text-anchor':'end'},(v>1?'+':'')+Math.round((v-1)*100)+'%'));
+ D.dates.forEach((d,i)=>{if(i&&d.slice(0,4)!==D.dates[i-1].slice(0,4))gr.append(s('text',{x:x(i),y:H-4,'text-anchor':'middle'},d.slice(0,4)))});
+ const p=D.growth.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join('L');
+ g.append(gr,s('path',{class:'area',d:`M${x(0)},${y(1)}L${p}L${x(n-1)},${y(1)}Z`}),s('path',{class:'l',d:'M'+p}));
+ const c=s('line',{class:'cross',y1:T,y2:H-B,visibility:'hidden'}),tip=h('div',{class:'tip',hidden:''});g.append(c);
+ g.addEventListener('pointermove',e=>{const r=g.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*W-L)/(W-L)*(n-1))));c.setAttribute('x1',x(i));c.setAttribute('x2',x(i));c.setAttribute('visibility','visible');tip.textContent=`${D.dates[i]}: ${D.growth[i]>=1?'+':''}${pct(D.growth[i]-1,0)}`;tip.hidden=false;tip.style.left=Math.max(0,Math.min(r.width-tip.offsetWidth,x(i)/W*r.width-tip.offsetWidth/2))+'px'});
+ g.addEventListener('pointerleave',()=>{tip.hidden=true;c.setAttribute('visibility','hidden')});$('growth').append(g,tip)}
+$('gradenote').textContent=D.gradenote;
+$('grades').append(h('thead',{},h('tr',{},...['Kind of market','Exam','Rules hired','Hired and right','Average result'].map(t=>h('th',{scope:'col'},t)))),h('tbody',{},...D.grades.map(r=>h('tr',{},...r.map(t=>h('td',{},t))))));
+const line=j=>h('li',{},h('span',{},j[0]),h('b',{},j[1]),h('div',{},j[2]));
+$('log').append(...D.journal.slice(0,8).map(line));$('more').append(...D.journal.slice(8).map(line));
+</script>
+</body>
+</html>
